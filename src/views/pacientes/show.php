@@ -3,7 +3,8 @@
  * @var array $paciente
  * @var array $historial
  */
-$title = 'Expediente ' . $paciente['codigo_expediente'] . ' | UnionDental';
+$titulo = 'Expediente ' . htmlspecialchars($paciente['codigo_expediente']) . ' | UnionDental';
+require __DIR__ . '/../layout.php';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -18,181 +19,101 @@ $title = 'Expediente ' . $paciente['codigo_expediente'] . ' | UnionDental';
 </head>
 <body>
 
-<div class="app">
-
-    <!-- Sidebar Navegación Lateral -->
-    <aside class="sidebar">
-
-        <div class="logo">
-            <span class="union">Union</span><span class="dental">Dental</span>
+<div class="page-wrapper">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <a href="?url=pacientes/index" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a Pacientes
+        </a>
+        <div class="d-flex gap-2">
+            <a href="?url=pacientes/edit/<?= (int)$paciente['id_paciente'] ?>" class="btn btn-sm btn-warning">
+                <i class="bi bi-pencil"></i> Editar
+            </a>
+            <a href="?url=pacientes/eliminar/<?= (int)$paciente['id_paciente'] ?>" class="btn btn-sm btn-danger">
+                <i class="bi bi-trash"></i> Eliminar
+            </a>
         </div>
+    </div>
 
-        <nav class="menu">
-            <a href="/?url=home/index">Inicio</a>
-            <a href="/?url=medicos/index">Médicos</a>
-            <a href="/?url=medicos/horarios">Horarios</a>
-            <a href="#">Calendario</a>
-            <a href="/?url=pacientes/index" class="active">Pacientes</a>
-            <a href="/?url=servicio/index">Servicios</a>
-            <a href="#">Configuración</a>
-        </nav>
+    <h2 class="mb-3">Expediente <?= htmlspecialchars($paciente['codigo_expediente']) ?></h2>
 
-        <?php if (!empty($_SESSION['usuario'])): ?>
-            <div class="user-box">
-                <div class="user-name">
-                    <?= htmlspecialchars($_SESSION['usuario']['nombre'] . ' ' . $_SESSION['usuario']['apellido']) ?>
-                </div>
-                <div class="user-role">
-                    <?= htmlspecialchars($_SESSION['usuario']['rol']) ?>
-                </div>
+    <div class="card card-soft mb-4">
+        <div class="card-body row g-3">
+            <div class="col-md-6"><strong>Nombres:</strong> <?= htmlspecialchars($paciente['nombres']) ?></div>
+            <div class="col-md-6"><strong>Apellidos:</strong> <?= htmlspecialchars($paciente['apellidos']) ?></div>
+            <div class="col-md-6"><strong>Documento:</strong> <?= htmlspecialchars($paciente['documento_identidad'] ?? '—') ?></div>
+            <div class="col-md-6"><strong>Fecha de nacimiento:</strong> <?= htmlspecialchars($paciente['fecha_nacimiento'] ?? '—') ?></div>
+            <div class="col-md-6"><strong>Género:</strong>
+                <?php
+                $generos = ['M' => 'Masculino', 'F' => 'Femenino', 'Otro' => 'Otro'];
+                echo htmlspecialchars($generos[$paciente['genero'] ?? ''] ?? '—');
+                ?>
             </div>
-        <?php endif; ?>
-
-        <div class="logout">
-            <a href="/?url=auth/logout">Cerrar sesión</a>
-        </div>
-
-    </aside>
-
-    <!-- Contenido Principal -->
-    <main class="main">
-
-        <div class="breadcrumb-custom">
-            <span>Pacientes</span> &nbsp;›&nbsp;
-            Expediente <?= htmlspecialchars($paciente['codigo_expediente']) ?>
-        </div>
-
-        <div class="header">
-            <div>
-                <h1>Expediente N° <?= htmlspecialchars($paciente['codigo_expediente']) ?></h1>
-                <p>Detalle clínico e historial de citas del paciente</p>
-            </div>
-            <div>
-                <a href="/?url=pacientes/edit/<?= (int) $paciente['id_paciente'] ?>" class="btn btn-primary me-2">
-                    Editar paciente
-                </a>
-                <a href="/?url=pacientes/index" class="btn btn-secondary">
-                    ← Volver a lista
-                </a>
+            <div class="col-md-6"><strong>Teléfono:</strong> <?= htmlspecialchars($paciente['telefono']) ?></div>
+            <div class="col-md-6"><strong>Correo:</strong> <?= htmlspecialchars($paciente['email'] ?? '—') ?></div>
+            <div class="col-md-6"><strong>Dirección:</strong> <?= htmlspecialchars($paciente['direccion'] ?? '—') ?></div>
+            <div class="col-12">
+                <strong>Antecedentes médicos:</strong><br>
+                <?= nl2br(htmlspecialchars($paciente['antecedentes_medicos'] ?? 'Sin observaciones')) ?>
             </div>
         </div>
+    </div>
 
-        <!-- Tarjeta Informativa del Paciente -->
-        <div class="panel mb-4">
-            <div class="expediente-show-header">
-                <div class="avatar-circle">
-                    <i class="bi bi-person"></i>
-                </div>
-                <div class="expediente-show-title">
-                    <h3><?= htmlspecialchars($paciente['nombres'] . ' ' . $paciente['apellidos']) ?></h3>
-                    <span class="badge badge-info">N° Expediente: <?= htmlspecialchars($paciente['codigo_expediente']) ?></span>
-                </div>
-            </div>
-
-            <div class="detail-grid">
-
-                <div class="detail-item">
-                    <span class="detail-label">Documento de identidad</span>
-                    <span class="detail-value"><?= htmlspecialchars($paciente['documento_identidad'] ?? '—') ?></span>
-                </div>
-
-                <div class="detail-item">
-                    <span class="detail-label">Fecha de nacimiento</span>
-                    <span class="detail-value"><?= htmlspecialchars($paciente['fecha_nacimiento'] ?? '—') ?></span>
-                </div>
-
-                <div class="detail-item">
-                    <span class="detail-label">Género</span>
-                    <span class="detail-value">
-                        <?php
-                        $generos = ['M' => 'Masculino', 'F' => 'Femenino', 'Otro' => 'Otro'];
-                        echo htmlspecialchars($generos[$paciente['genero'] ?? ''] ?? '—');
-                        ?>
-                    </span>
-                </div>
-
-                <div class="detail-item">
-                    <span class="detail-label">Teléfono</span>
-                    <span class="detail-value"><?= htmlspecialchars($paciente['telefono']) ?></span>
-                </div>
-
-                <div class="detail-item">
-                    <span class="detail-label">Correo electrónico</span>
-                    <span class="detail-value"><?= htmlspecialchars($paciente['email'] ?? '—') ?></span>
-                </div>
-
-                <div class="detail-item">
-                    <span class="detail-label">Dirección</span>
-                    <span class="detail-value"><?= htmlspecialchars($paciente['direccion'] ?? '—') ?></span>
-                </div>
-
-                <div class="detail-item full-width">
-                    <span class="detail-label">Antecedentes médicos</span>
-                    <p class="detail-text">
-                        <?= nl2br(htmlspecialchars($paciente['antecedentes_medicos'] ?? 'Sin observaciones')) ?>
-                    </p>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- Historial de Citas -->
-        <div class="panel">
-            <h3 class="panel-subtitle">Historial de citas</h3>
-
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
+    <!-- Historial Clínico de Consultas -->
+        <div class="panel" style="margin-top: 25px;">
+            <h2 style="font-size: 18px; margin-bottom: 16px;">Historial Clínico y Consultas Atendidas</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha Consulta</th>
+                        <th>Procedimiento</th>
+                        <th>Médico Tratante</th>
+                        <th>Diagnóstico / Resultado</th>
+                        <th>Estado</th>
+                        <th style="text-align: right;">Expediente</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($citas)): ?>
                         <tr>
-                            <th>Fecha</th>
-                            <th>Hora</th>
-                            <th>Servicio</th>
-                            <th>Médico</th>
-                            <th>Estado</th>
+                            <td colspan="6" style="text-align: center; color: #64748b; padding: 25px;">
+                                El paciente aún no registra consultas en su historial.
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($historial)): ?>
+                    <?php else: ?>
+                        <?php foreach ($citas as $c): ?>
                             <tr>
-                                <td colspan="5" class="empty-state">
-                                    <i class="bi bi-calendar-x" style="font-size: 1.8rem; display: block; margin-bottom: 8px;"></i>
-                                    Sin citas registradas para este paciente.
+                                <td><strong><?= date('d/m/Y H:i', strtotime($c['fecha_hora_inicio'])) ?></strong></td>
+                                <td><?= htmlspecialchars($c['servicio']) ?></td>
+                                <td>Dr(a). <?= htmlspecialchars($c['medico']) ?></td>
+                                <td>
+                                    <?php if (!empty($c['diagnostico'])): ?>
+                                        <span title="<?= htmlspecialchars($c['diagnostico']) ?>">
+                                            <?= htmlspecialchars(mb_strimwidth($c['diagnostico'], 0, 45, '...')) ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <em style="color: #94a3b8;">Sin diagnóstico registrado</em>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <span class="badge badge-<?= strtolower($c['estado']) ?>">
+                                        <?= htmlspecialchars($c['estado']) ?>
+                                    </span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <?php if ($c['estado'] === 'Atendida'): ?>
+                                        <a href="?url=consultas/imprimir/<?= (int)$c['id_cita'] ?>" target="_blank" 
+                                           style="padding: 6px 12px; background: #059669; color: white; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600;">
+                                            📄 Descargar PDF
+                                        </a>
+                                    <?php else: ?>
+                                        <span style="color: #94a3b8; font-size: 13px;">Pendiente</span>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
-                        <?php else: ?>
-                            <?php foreach ($historial as $c): ?>
-                                <tr>
-                                    <td><?= htmlspecialchars(substr($c['fecha_hora_inicio'], 0, 10)) ?></td>
-                                    <td><?= htmlspecialchars(substr($c['fecha_hora_inicio'], 11, 5)) ?></td>
-                                    <td><?= htmlspecialchars($c['servicio'] ?? '—') ?></td>
-                                    <td><?= htmlspecialchars($c['medico'] ?? '—') ?></td>
-                                    <td>
-                                        <?php
-                                        $estadoClass = 'badge-neutral';
-                                        $estado = strtolower($c['estado'] ?? '');
-                                        if (in_array($estado, ['completada', 'confirmada', 'atendida'])) {
-                                            $estadoClass = 'badge-success';
-                                        } elseif (in_array($estado, ['cancelada', 'inactiva'])) {
-                                            $estadoClass = 'badge-danger';
-                                        } elseif (in_array($estado, ['pendiente', 'programada'])) {
-                                            $estadoClass = 'badge-warning';
-                                        }
-                                        ?>
-                                        <span class="badge <?= $estadoClass ?>">
-                                            <?= htmlspecialchars($c['estado']) ?>
-                                        </span>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
         </div>
 
-    </main>
-
-</div>
-
-</body>
-</html>
+<?php require __DIR__ . '/../layout-footer.php'; ?>
