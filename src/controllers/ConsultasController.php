@@ -103,23 +103,14 @@ class ConsultasController
         $puedeEditar = false;
 
         /*
-         * Solo un Doctor puede redactar la consulta
-         * y únicamente si la cita está asignada a él.
+         * Solo el Doctor asignado a la cita
+         * puede redactar o modificar la consulta.
          */
         if (
             $rolSesion === 'Doctor'
             && $idUsuarioSesion > 0
         ) {
 
-            /*
-             * Validamos directamente:
-             *
-             * usuario logueado
-             *      ↓
-             * medicos.id_usuario
-             *      ↓
-             * citas.id_medico
-             */
             $sqlPermiso = "
                 SELECT m.id_medico
 
@@ -147,17 +138,13 @@ class ConsultasController
             $idMedicoPermitido =
                 $stmtPermiso->fetchColumn();
 
-            /*
-             * Si encuentra el médico,
-             * esta cita pertenece al doctor logueado.
-             */
             $puedeEditar =
                 $idMedicoPermitido !== false;
         }
 
         /*
          * =========================================
-         * EDAD DEL PACIENTE EN LA FECHA DE LA CITA
+         * EDAD DEL PACIENTE
          * =========================================
          */
 
@@ -183,8 +170,7 @@ class ConsultasController
         }
 
         /*
-         * Obtener consulta previamente registrada,
-         * si existe.
+         * Obtener consulta previamente registrada.
          */
         $consultaExistente =
             $this->consultaModel
@@ -244,10 +230,8 @@ class ConsultasController
         }
 
         /*
-         * Obtener el médico solo si:
-         *
-         * 1. Pertenece al usuario logueado.
-         * 2. Está asignado a la cita.
+         * Verificar que el médico logueado
+         * sea el médico asignado a la cita.
          */
         $sqlMedico = "
             SELECT m.id_medico
@@ -329,7 +313,7 @@ class ConsultasController
 
         /*
          * =========================================
-         * GUARDAR CONSULTA
+         * GUARDAR O ACTUALIZAR CONSULTA
          * =========================================
          */
 
@@ -373,16 +357,31 @@ class ConsultasController
 
             'proxima_cita_sugerida' =>
                 !empty(
-                    $_POST[
-                        'proxima_cita_sugerida'
-                    ]
+                    $_POST['proxima_cita_sugerida']
                 )
-                    ? $_POST[
-                        'proxima_cita_sugerida'
-                    ]
+                    ? $_POST['proxima_cita_sugerida']
                     : null
         ]);
 
+        /*
+         * =========================================
+         * CAMBIAR CITA A ATENDIDA
+         * =========================================
+         */
+
+        $stmtActualizarCita = $this->db->prepare("
+            UPDATE citas
+            SET estado = 'Atendida'
+            WHERE id_cita = :id_cita
+        ");
+
+        $stmtActualizarCita->execute([
+            ':id_cita' => $idCita
+        ]);
+
+        /*
+         * Redirigir nuevamente a la consulta.
+         */
         header(
             "Location: ?url=consultas/atender/{$idCita}&exito=guardado"
         );
@@ -395,6 +394,9 @@ class ConsultasController
      */
     public function imprimir(int $idCita): void
     {
+        /*
+         * Datos de la clínica.
+         */
         $stmtClinica =
             $this->db->query(
                 "
@@ -410,6 +412,9 @@ class ConsultasController
                 PDO::FETCH_ASSOC
             );
 
+        /*
+         * Información de la consulta.
+         */
         $sql = "
             SELECT
                 c.*,
