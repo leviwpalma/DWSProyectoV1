@@ -204,8 +204,8 @@ class MedicosController
 
         $fechaSeleccionada =
             !empty($_GET['fecha'])
-                ? $_GET['fecha']
-                : date('Y-m-d');
+            ? $_GET['fecha']
+            : date('Y-m-d');
 
         $medicoSesion = null;
 
@@ -222,9 +222,7 @@ class MedicosController
 
             if ($idUsuario <= 0) {
                 http_response_code(403);
-                exit(
-                    'No se pudo identificar el usuario de la sesión.'
-                );
+                exit('No se pudo identificar el usuario de la sesión.');
             }
 
             /*
@@ -238,9 +236,7 @@ class MedicosController
 
             if (!$medicoSesion) {
                 http_response_code(403);
-                exit(
-                    'No existe un perfil médico activo asociado a este usuario.'
-                );
+                exit('No existe un perfil médico activo asociado a este usuario.');
             }
 
             /*
@@ -261,8 +257,7 @@ class MedicosController
          * ========================================
          * ADMINISTRADOR
          * ========================================
-         */
-        elseif ($rol === 'Administrador') {
+         */ elseif ($rol === 'Administrador') {
 
             $medicos =
                 $this->medicoModel->obtenerActivos();
@@ -297,15 +292,14 @@ class MedicosController
             } else {
                 $idMedicoSeleccionado =
                     !empty($medicos)
-                        ? (int) $medicos[0]['id_medico']
-                        : 0;
+                    ? (int) $medicos[0]['id_medico']
+                    : 0;
             }
         }
 
         /*
          * Cualquier otro rol.
-         */
-        else {
+         */ else {
             header('Location: ?url=home/index');
             exit;
         }
@@ -322,6 +316,9 @@ class MedicosController
             $sql = "
                 SELECT
                     c.id_cita,
+                    c.id_paciente,
+                    c.id_medico,
+                    c.id_servicio,
                     c.fecha_hora_inicio,
                     c.fecha_hora_fin,
                     c.estado,
@@ -349,9 +346,9 @@ class MedicosController
 
             $stmt->execute([
                 ':id_medico' =>
-                    $idMedicoSeleccionado,
+                $idMedicoSeleccionado,
                 ':fecha' =>
-                    $fechaSeleccionada
+                $fechaSeleccionada
             ]);
 
             $citasDelDia =
@@ -409,18 +406,38 @@ class MedicosController
 
             $grillaHorarios[] = [
                 'hora_inicio_str' =>
-                    date('H:i', $horaActual),
+                date('H:i', $horaActual),
 
                 'hora_fin_str' =>
-                    date('H:i', $finSlot),
+                date('H:i', $finSlot),
 
-                'ocupado' =>
-                    ($citaOcupante !== null),
+                'ocupado' => ($citaOcupante !== null),
 
                 'cita' =>
-                    $citaOcupante
+                $citaOcupante
             ];
         }
+
+        // Pacientes activos
+        $stmt = $this->db->query("
+        SELECT id_paciente, nombres, apellidos
+        FROM pacientes
+        WHERE estado = 'activo'
+        ORDER BY nombres, apellidos
+        ");
+        $pacientes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Médicos activos
+        $medicosDisponibles = $this->medicoModel->obtenerActivos();
+
+        // Servicios activos
+        $stmt = $this->db->query("
+        SELECT id_servicio, nombre, duracion_minutos
+        FROM servicios
+        WHERE estado = 'activo'
+        ORDER BY nombre
+        ");
+        $serviciosDisponibles = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         require __DIR__
             . '/../views/medicos/horarios.php';
@@ -452,7 +469,7 @@ class MedicosController
             echo json_encode([
                 'status' => 'error',
                 'message' =>
-                    'Falta el parámetro requerido fecha.'
+                'Falta el parámetro requerido fecha.'
             ]);
 
             return;
@@ -481,7 +498,7 @@ class MedicosController
                 echo json_encode([
                     'status' => 'error',
                     'message' =>
-                        'No existe un perfil médico asociado al usuario.'
+                    'No existe un perfil médico asociado al usuario.'
                 ]);
 
                 return;
@@ -498,8 +515,7 @@ class MedicosController
          * ========================================
          * ADMINISTRADOR
          * ========================================
-         */
-        elseif ($rol === 'Administrador') {
+         */ elseif ($rol === 'Administrador') {
 
             $idMedico = isset(
                 $_GET['id_medico']
@@ -513,7 +529,7 @@ class MedicosController
                 echo json_encode([
                     'status' => 'error',
                     'message' =>
-                        'Falta el parámetro id_medico.'
+                    'Falta el parámetro id_medico.'
                 ]);
 
                 return;
@@ -536,7 +552,7 @@ class MedicosController
                 echo json_encode([
                     'status' => 'error',
                     'message' =>
-                        'El médico seleccionado no existe o está inactivo.'
+                    'El médico seleccionado no existe o está inactivo.'
                 ]);
 
                 return;
@@ -545,14 +561,13 @@ class MedicosController
 
         /*
          * Otro rol.
-         */
-        else {
+         */ else {
             http_response_code(403);
 
             echo json_encode([
                 'status' => 'error',
                 'message' =>
-                    'No tiene permisos para consultar esta información.'
+                'No tiene permisos para consultar esta información.'
             ]);
 
             return;
@@ -565,25 +580,25 @@ class MedicosController
          */
         $diasInglesAEspanol = [
             'Sunday' =>
-                'Domingo',
+            'Domingo',
 
             'Monday' =>
-                'Lunes',
+            'Lunes',
 
             'Tuesday' =>
-                'Martes',
+            'Martes',
 
             'Wednesday' =>
-                'Miercoles',
+            'Miercoles',
 
             'Thursday' =>
-                'Jueves',
+            'Jueves',
 
             'Friday' =>
-                'Viernes',
+            'Viernes',
 
             'Saturday' =>
-                'Sabado'
+            'Sabado'
         ];
 
         $diaIngles =
@@ -598,26 +613,26 @@ class MedicosController
          */
         $bloques =
             $this->horarioModel
-                ->obtenerBloquesPorDia(
-                    $idMedico,
-                    $diaSemana
-                );
+            ->obtenerBloquesPorDia(
+                $idMedico,
+                $diaSemana
+            );
 
         echo json_encode([
             'status' =>
-                'success',
+            'success',
 
             'id_medico' =>
-                $idMedico,
+            $idMedico,
 
             'fecha' =>
-                $fecha,
+            $fecha,
 
             'dia_semana' =>
-                $diaSemana,
+            $diaSemana,
 
             'bloques_atencion' =>
-                $bloques
+            $bloques
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     }
 
