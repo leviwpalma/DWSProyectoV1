@@ -154,7 +154,7 @@ class CitasController
         $rol = $_SESSION['usuario']['rol'] ?? '';
         $idUsuario = (int) $_SESSION['usuario']['id_usuario'];
 
-        if (!in_array($rol, ['Administrador', 'Doctor'], true)) {
+        if (!in_array($rol, ['Administrador', 'Recepcionista'], true)) {
             header('Location: ?url=citas/index&error=sin_permiso');
             exit;
         }
@@ -327,7 +327,7 @@ class CitasController
 
         $rol = $_SESSION['usuario']['rol'] ?? '';
 
-        if (!in_array($rol, ['Administrador', 'Doctor'], true)) {
+        if (!in_array($rol, ['Administrador', 'Recepcionista'], true)) {
             header('Location: ?url=medicos/horarios');
             exit;
         }
@@ -396,7 +396,7 @@ class CitasController
         $idUsuario = (int) $_SESSION['usuario']['id_usuario'];
 
         // Verificar permisos
-        if (!in_array($rol, ['Administrador', 'Doctor'], true)) {
+        if (!in_array($rol, ['Administrador', 'Recepcionista'], true)) {
             header('Location: ?url=citas/index&error=sin_permiso');
             exit;
         }
