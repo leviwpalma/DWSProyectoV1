@@ -630,10 +630,7 @@ class MedicosController
             ($_SESSION['usuario']['rol'] ?? '')
             !== 'Administrador'
         ) {
-            /*
-             * Para páginas visuales es mejor
-             * regresar al inicio.
-             */
+           
             header('Location: ?url=home/index');
             exit;
         }
