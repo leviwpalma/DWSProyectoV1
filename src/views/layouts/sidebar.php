@@ -8,14 +8,8 @@ $esActivo = function (string $prefijo) use ($urlActual): string {
 };
 
 $logoSvg = '
-<svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink: 0;">
-    <defs>
-        <linearGradient id="udGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#2563eb"/>
-            <stop offset="100%" stop-color="#0ea5e9"/>
-        </linearGradient>
-    </defs>
-    <rect width="40" height="40" rx="11" fill="url(#udGrad)"/>
+<svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink: 0;">
+    <rect width="40" height="40" rx="11" fill="#2563eb"/>
     <path d="M13.5 11.5C11.2 11.5 9.5 13.4 9.8 15.8C10.3 19.6 11.4 26.8 14.1 28.4C15.5 29.2 16.8 27.6 17.6 24.8C18.2 22.8 19.1 22.1 20 22.1C20.9 22.1 21.8 22.8 22.4 24.8C23.2 27.6 24.5 29.2 25.9 28.4C28.6 26.8 29.7 19.6 30.2 15.8C30.5 13.4 28.8 11.5 26.5 11.5C24.4 11.5 22.5 12.6 20 12.6C17.5 12.6 15.6 11.5 13.5 11.5Z" fill="#ffffff"/>
     <path d="M14.5 17.5C16.2 19.4 23.8 19.4 25.5 17.5" stroke="#0ea5e9" stroke-width="2.2" stroke-linecap="round"/>
 </svg>';

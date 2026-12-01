@@ -137,7 +137,7 @@
             <div class="error"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
 
-        <form method="POST" action="?url=auth/login">
+        <form method="POST" action="?url=auth/autenticar">
             <div class="form-group">
                 <label for="email">Correo electrónico</label>
                 <input type="email" id="email" name="email" placeholder="usuario@uniondental.com" required autofocus>
