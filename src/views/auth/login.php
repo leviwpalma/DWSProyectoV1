@@ -1,290 +1,159 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Iniciar sesión - UnionDental</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - UnionDental</title>
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
+        * { box-sizing: border-box; }
         body {
             margin: 0;
             min-height: 100vh;
-            font-family: Arial, Helvetica, sans-serif;
-            color: #172033;
-        }
-
-        .login-page {
-            min-height: 100vh;
-
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 55%, #e0f2fe 100%);
             display: flex;
             align-items: center;
             justify-content: center;
-
-            background:
-                radial-gradient(
-                    circle at center,
-                    #c7e5ff 0%,
-                    #dcedfb 45%,
-                    #f5faff 100%
-                );
+            padding: 20px;
+            color: #0f172a;
         }
-
-        .login-container {
+        .login-card {
             width: 100%;
-            max-width: 360px;
-            padding: 30px;
+            max-width: 410px;
+            background: #ffffff;
+            padding: 36px 32px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
         }
-
-        .logo-icon {
-            display: flex;
+        .brand-header {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+        .brand-logo {
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
-            margin-bottom: 55px;
+            margin-bottom: 12px;
         }
-
-        .tooth {
-            width: 64px;
-            height: 64px;
-        }
-
-        h1 {
-            margin: 0 0 28px;
-            font-size: 28px;
+        .brand-title {
+            font-size: 26px;
             font-weight: 700;
+            color: #2563eb;
+            margin: 0;
+            letter-spacing: -0.02em;
         }
-
+        .brand-title span {
+            color: #0f172a;
+        }
+        .brand-subtitle {
+            margin: 6px 0 0;
+            font-size: 13.5px;
+            color: #64748b;
+        }
         .form-group {
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
-
         label {
             display: block;
-            margin-bottom: 7px;
-            font-size: 14px;
-            color: #475569;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
         }
-
         input {
             width: 100%;
-            height: 44px;
-            border: 0;
-            border-radius: 4px;
-            padding: 0 13px;
-            font-size: 15px;
-
-            background: rgba(167, 207, 239, 0.55);
-            color: #172033;
+            padding: 11px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 14px;
+            color: #0f172a;
+            background: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-
         input:focus {
-            outline: 2px solid #67aefb;
-            background: rgba(180, 218, 247, 0.70);
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
-
-        .password-wrapper {
-            position: relative;
-        }
-
-        .password-wrapper input {
-            padding-right: 45px;
-        }
-
-        .toggle-password {
-            position: absolute;
-            right: 13px;
-            top: 50%;
-            transform: translateY(-50%);
-            border: 0;
-            padding: 0;
-            background: transparent;
-            cursor: pointer;
-            color: #64748b;
-            font-size: 18px;
-        }
-
-        .btn-login {
+        .btn-submit {
             width: 100%;
-            height: 44px;
+            padding: 12px;
             margin-top: 6px;
-
-            border: 0;
-            border-radius: 4px;
-
-            background: #0878f9;
-            color: white;
-
+            border: none;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+            color: #ffffff;
             font-size: 15px;
             font-weight: 600;
-
             cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.1s ease;
         }
-
-        .btn-login:hover {
-            background: #006ce4;
+        .btn-submit:hover {
+            opacity: 0.94;
         }
-
+        .btn-submit:active {
+            transform: scale(0.99);
+        }
         .error {
-            margin-bottom: 20px;
-            padding: 12px 14px;
-
             background: #fee2e2;
-            color: #991b1b;
-
-            border-radius: 6px;
-            font-size: 14px;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            text-align: center;
         }
-
-        @media (max-width: 500px) {
-            .login-container {
-                max-width: 330px;
-                padding: 20px;
-            }
-
-            .logo-icon {
-                margin-bottom: 40px;
-            }
+        .footer-note {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 12px;
+            color: #94a3b8;
         }
     </style>
 </head>
-
 <body>
-
-<div class="login-page">
-
-    <div class="login-container">
-
-        <div class="logo-icon">
-
-            <svg
-                class="tooth"
-                viewBox="0 0 100 100"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-            >
-                <path
-                    d="
-                        M50 17
-                        C39 8 20 12 15 28
-                        C10 46 18 70 27 82
-                        C32 89 38 87 41 77
-                        L45 63
-                        C47 56 53 56 55 63
-                        L59 77
-                        C62 87 68 89 73 82
-                        C82 70 90 46 85 28
-                        C80 12 61 8 50 17Z
-                    "
-                    stroke="#075bb5"
-                    stroke-width="3"
-                />
-
-                <path
-                    d="M50 17 C57 17 64 20 69 27"
-                    stroke="#075bb5"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                />
-            </svg>
-
+    <div class="login-card">
+        <div class="brand-header">
+            <div class="brand-logo">
+                <svg width="54" height="54" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="udLoginGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#2563eb"/>
+                            <stop offset="100%" stop-color="#0ea5e9"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="40" height="40" rx="12" fill="url(#udLoginGrad)"/>
+                    <path d="M13.5 11.5C11.2 11.5 9.5 13.4 9.8 15.8C10.3 19.6 11.4 26.8 14.1 28.4C15.5 29.2 16.8 27.6 17.6 24.8C18.2 22.8 19.1 22.1 20 22.1C20.9 22.1 21.8 22.8 22.4 24.8C23.2 27.6 24.5 29.2 25.9 28.4C28.6 26.8 29.7 19.6 30.2 15.8C30.5 13.4 28.8 11.5 26.5 11.5C24.4 11.5 22.5 12.6 20 12.6C17.5 12.6 15.6 11.5 13.5 11.5Z" fill="#ffffff"/>
+                    <path d="M14.5 17.5C16.2 19.4 23.8 19.4 25.5 17.5" stroke="#0ea5e9" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h1 class="brand-title">Union<span>Dental</span></h1>
+            <p class="brand-subtitle">Plataforma de Gestión Clínica y Odontológica</p>
         </div>
 
-        <h1>Iniciar sesión</h1>
-
         <?php if (!empty($error)): ?>
-
-            <div class="error">
-                <?= htmlspecialchars($error) ?>
-            </div>
-
+            <div class="error"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
 
-        <form
-            method="POST"
-            action="?url=auth/autenticar"
-        >
-
+        <form method="POST" action="?url=auth/login">
             <div class="form-group">
-
-                <label for="email">
-                    Usuario
-                </label>
-
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"
-                    placeholder="admin@clinicadental.local"
-                    autocomplete="username"
-                    required
-                >
-
+                <label for="email">Correo electrónico</label>
+                <input type="email" id="email" name="email" placeholder="usuario@uniondental.com" required autofocus>
             </div>
 
             <div class="form-group">
-
-                <label for="password">
-                    Contraseña
-                </label>
-
-                <div class="password-wrapper">
-
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        autocomplete="current-password"
-                        required
-                    >
-
-                    <button
-                        type="button"
-                        class="toggle-password"
-                        id="togglePassword"
-                        aria-label="Mostrar contraseña"
-                    >
-                        ◉
-                    </button>
-
-                </div>
-
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" placeholder="••••••••" required>
             </div>
 
-            <button
-                type="submit"
-                class="btn-login"
-            >
-                Ingresar
-            </button>
-
+            <button type="submit" class="btn-submit">Ingresar al Sistema</button>
         </form>
 
+        <div class="footer-note">
+            Cuidando cada sonrisa &bull; Acceso autorizado
+        </div>
     </div>
-
-</div>
-
-<script>
-    const passwordInput = document.getElementById('password');
-    const togglePassword = document.getElementById('togglePassword');
-
-    togglePassword.addEventListener('click', function () {
-
-        if (passwordInput.type === 'password') {
-            passwordInput.type = 'text';
-        } else {
-            passwordInput.type = 'password';
-        }
-
-    });
-</script>
-
 </body>
 </html>
