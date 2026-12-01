@@ -2,7 +2,18 @@
 $rolSesion = $_SESSION['usuario']['rol'] ?? '';
 $urlActual = $_GET['url'] ?? 'home/index';
 ?>
-<aside class="sidebar">
+<header class="mobile-topbar">
+    <div class="logo">
+        <span class="union">Union</span><span class="dental">Dental</span>
+    </div>
+    <button type="button" class="btn-menu-toggle" id="btnToggleSidebar" aria-label="Abrir menú">
+        Menú
+    </button>
+</header>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<aside class="sidebar" id="appSidebar">
     <div class="logo">
         <span class="union">Union</span><span class="dental">Dental</span>
     </div>
@@ -13,8 +24,8 @@ $urlActual = $_GET['url'] ?? 'home/index';
         </a>
 
         <?php if ($rolSesion === 'Administrador'): ?>
-            <a href="?url=medicos/index" class="<?= (str_starts_with($urlActual, 'medicos') && !str_contains($urlActual, 'horarios')) ? 'active' : '' ?>">
-                Médicos
+            <a href="?url=personal/index" class="<?= str_starts_with($urlActual, 'personal') ? 'active' : '' ?>">
+                Personal
             </a>
         <?php endif; ?>
 
@@ -56,3 +67,22 @@ $urlActual = $_GET['url'] ?? 'home/index';
         <a href="?url=auth/logout">Cerrar sesión</a>
     </div>
 </aside>
+
+<script>
+(function () {
+    const btn = document.getElementById('btnToggleSidebar');
+    const sidebar = document.getElementById('appSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (btn && sidebar && overlay) {
+        btn.addEventListener('click', function () {
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('open');
+        });
+        overlay.addEventListener('click', function () {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('open');
+        });
+    }
+})();
+</script>
