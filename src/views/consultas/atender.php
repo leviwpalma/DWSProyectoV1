@@ -43,6 +43,24 @@ $esMedicoDeEstaCita = $puedeEditar ?? false;
             align-items: flex-start;
             gap: 8px;
         }
+        .receta-builder {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+        .receta-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 0.9fr 1.6fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+        @media (max-width: 900px) {
+            .receta-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
@@ -59,10 +77,15 @@ $esMedicoDeEstaCita = $puedeEditar ?? false;
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <?php if ($consultaExistente): ?>
-                    <a href="?url=consultas/imprimir/<?= (int) $cita['id_cita'] ?>" target="_blank" class="btn btn-secondary">
-                        <i class="bi bi-file-earmark-pdf"></i> Imprimir / PDF
-                    </a>
+                    <button type="button"
+                            class="btn btn-solid-success"
+                            onclick="abrirVistaPrevia('?url=consultas/imprimir/<?= (int) $cita['id_cita'] ?>', 'Receta e Informe Clínico - Cita #<?= (int) $cita['id_cita'] ?>')">
+                        <i class="bi bi-printer"></i> Vista Previa / Imprimir PDF
+                    </button>
                 <?php endif; ?>
+                <a href="?url=pacientes/show/<?= (int) $cita['id_paciente'] ?>" class="btn btn-secondary">
+                    <i class="bi bi-folder2-open"></i> Expediente Paciente
+                </a>
                 <a href="?url=citas/index" class="btn btn-secondary">
                     <i class="bi bi-arrow-left"></i> Volver a Citas
                 </a>
@@ -71,7 +94,7 @@ $esMedicoDeEstaCita = $puedeEditar ?? false;
 
         <?php if (isset($_GET['exito'])): ?>
             <div class="alert alert-success">
-                <i class="bi bi-check-circle-fill"></i> Consulta guardada y cita actualizada a "Atendida".
+                <i class="bi bi-check-circle-fill"></i> Consulta guardada y cita actualizada a "Atendida". Puede generar la vista previa e imprimir la receta desde el botón superior.
             </div>
         <?php endif; ?>
 
@@ -114,6 +137,24 @@ $esMedicoDeEstaCita = $puedeEditar ?? false;
                     </span>
                 </div>
             <?php endif; ?>
+
+            <?php if (!empty($documentosPaciente)): ?>
+                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
+                    <small style="display: block; color: #64748b; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">
+                        Documentos y Exámenes Adjuntos del Paciente (<?= count($documentosPaciente) ?>)
+                    </small>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <?php foreach ($documentosPaciente as $doc): ?>
+                            <button type="button"
+                                    class="btn btn-sm btn-secondary"
+                                    onclick="abrirVistaPrevia('<?= htmlspecialchars($doc['ruta_archivo'], ENT_QUOTES) ?>', '<?= htmlspecialchars($doc['nombre_archivo'], ENT_QUOTES) ?>')">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                                <?= htmlspecialchars($doc['descripcion'] ?: $doc['nombre_archivo']) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
         </div>
 
         <div class="card">
@@ -135,37 +176,70 @@ $esMedicoDeEstaCita = $puedeEditar ?? false;
                               <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?>><?= htmlspecialchars($consultaExistente['sintomas'] ?? '') ?></textarea>
                 </div>
 
-                <div class="form-group">
-                    <label for="diagnostico">Diagnóstico Dental *</label>
-                    <textarea id="diagnostico" name="diagnostico" rows="2" placeholder="Piezas dentales afectadas, patología detectada..."
-                              <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?> required><?= htmlspecialchars($consultaExistente['diagnostico'] ?? '') ?></textarea>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="diagnostico">Diagnóstico Dental *</label>
+                        <textarea id="diagnostico" name="diagnostico" rows="2" placeholder="Piezas dentales afectadas, patología detectada..."
+                                  <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?> required><?= htmlspecialchars($consultaExistente['diagnostico'] ?? '') ?></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tratamiento_realizado">Procedimiento / Tratamiento Realizado *</label>
+                        <textarea id="tratamiento_realizado" name="tratamiento_realizado" rows="2" placeholder="Procedimiento odontológico ejecutado en sesión..."
+                                  <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?> required><?= htmlspecialchars($consultaExistente['tratamiento_realizado'] ?? '') ?></textarea>
+                    </div>
                 </div>
 
+                <!-- Prescripción Médica Estructurada -->
                 <div class="form-group">
-                    <label for="tratamiento_realizado">Procedimiento / Tratamiento Realizado *</label>
-                    <textarea id="tratamiento_realizado" name="tratamiento_realizado" rows="3" placeholder="Procedimiento odontológico ejecutado en sesión..."
-                              <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?> required><?= htmlspecialchars($consultaExistente['tratamiento_realizado'] ?? '') ?></textarea>
+                    <label for="receta_medica">Prescripción / Receta Médica</label>
+
+                    <?php if ($esMedicoDeEstaCita): ?>
+                        <div class="receta-builder">
+                            <div style="font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 10px;">
+                                Agregar medicamento a la receta:
+                            </div>
+                            <div class="receta-grid">
+                                <div>
+                                    <label for="rx_medicamento" style="font-size: 12px;">Medicamento y concentración</label>
+                                    <input type="text" id="rx_medicamento" placeholder="Ej. Amoxicilina 500 mg / Ibuprofeno 400 mg">
+                                </div>
+                                <div>
+                                    <label for="rx_cantidad" style="font-size: 12px;">Cantidad</label>
+                                    <input type="text" id="rx_cantidad" placeholder="Ej. 21 cápsulas / 1 caja">
+                                </div>
+                                <div>
+                                    <label for="rx_indicaciones" style="font-size: 12px;">Toma / Frecuencia y duración</label>
+                                    <input type="text" id="rx_indicaciones" placeholder="Ej. Tomar 1 cápsula cada 8 horas por 7 días">
+                                </div>
+                                <div>
+                                    <button type="button" class="btn btn-secondary" onclick="agregarMedicamento()" style="width: 100%;">
+                                        + Añadir
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <textarea id="receta_medica" name="receta_medica" rows="4"
+                              placeholder="Detalle de medicamentos, cantidad y pauta de administración..."
+                              <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?>><?= htmlspecialchars($consultaExistente['receta_medica'] ?? '') ?></textarea>
                 </div>
 
                 <div class="grid-2">
                     <div class="form-group">
-                        <label for="receta_medica">Prescripción / Medicación Recetada</label>
-                        <textarea id="receta_medica" name="receta_medica" rows="3" placeholder="Fármaco, posología y duración..."
-                                  <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?>><?= htmlspecialchars($consultaExistente['receta_medica'] ?? '') ?></textarea>
+                        <label for="notas_observaciones">Indicaciones Post-Operatorias / Observaciones</label>
+                        <textarea id="notas_observaciones" name="notas_observaciones" rows="3"
+                                  placeholder="Dieta blanda, higiene oral, signos de alarma..."
+                                  <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?>><?= htmlspecialchars($consultaExistente['notas_observaciones'] ?? '') ?></textarea>
                     </div>
 
                     <div class="form-group">
-                        <label for="notas_observaciones">Notas Clínicas y Observaciones Libres</label>
-                        <textarea id="notas_observaciones" name="notas_observaciones" rows="3" placeholder="Indicaciones post-operatorias o notas de seguimiento..."
-                                  <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?>><?= htmlspecialchars($consultaExistente['notas_observaciones'] ?? '') ?></textarea>
+                        <label for="proxima_cita_sugerida">Próxima Cita Sugerida</label>
+                        <input type="date" id="proxima_cita_sugerida" name="proxima_cita_sugerida"
+                               value="<?= htmlspecialchars($consultaExistente['proxima_cita_sugerida'] ?? '') ?>"
+                               <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?>>
                     </div>
-                </div>
-
-                <div class="form-group" style="max-width: 300px;">
-                    <label for="proxima_cita_sugerida">Próxima Cita Sugerida</label>
-                    <input type="date" id="proxima_cita_sugerida" name="proxima_cita_sugerida"
-                           value="<?= htmlspecialchars($consultaExistente['proxima_cita_sugerida'] ?? '') ?>"
-                           <?= !$esMedicoDeEstaCita ? 'readonly' : '' ?>>
                 </div>
 
                 <?php if ($esMedicoDeEstaCita): ?>
@@ -180,5 +254,69 @@ $esMedicoDeEstaCita = $puedeEditar ?? false;
         </div>
     </main>
 </div>
+
+<!-- Modal Vista Previa de Impresión / PDF -->
+<div class="modal-backdrop" id="modalVistaPrevia">
+    <div class="modal-card" style="max-width: 920px; width: 95%; padding: 18px 22px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap;">
+            <h3 id="tituloVistaPrevia" style="margin: 0;">Vista Previa de Impresión</h3>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn btn-sm btn-primary" onclick="imprimirIframe()">
+                    <i class="bi bi-printer"></i> Imprimir / Guardar PDF
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="cerrarVistaPrevia()">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+        <iframe id="iframeVistaPrevia" src="" style="width: 100%; height: 74vh; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;"></iframe>
+    </div>
+</div>
+
+<script>
+function agregarMedicamento() {
+    const med = document.getElementById('rx_medicamento').value.trim();
+    const cant = document.getElementById('rx_cantidad').value.trim();
+    const ind = document.getElementById('rx_indicaciones').value.trim();
+    const textarea = document.getElementById('receta_medica');
+
+    if (!med) {
+        document.getElementById('rx_medicamento').focus();
+        return;
+    }
+
+    let linea = '- ' + med;
+    if (cant) linea += ' | Cantidad: ' + cant;
+    if (ind) linea += ' | Indicación: ' + ind;
+
+    textarea.value = textarea.value.trim() !== ''
+        ? textarea.value.trim() + '\n' + linea
+        : linea;
+
+    document.getElementById('rx_medicamento').value = '';
+    document.getElementById('rx_cantidad').value = '';
+    document.getElementById('rx_indicaciones').value = '';
+    document.getElementById('rx_medicamento').focus();
+}
+
+function abrirVistaPrevia(url, titulo) {
+    document.getElementById('tituloVistaPrevia').innerText = titulo;
+    document.getElementById('iframeVistaPrevia').src = url;
+    document.getElementById('modalVistaPrevia').style.display = 'flex';
+}
+
+function cerrarVistaPrevia() {
+    document.getElementById('modalVistaPrevia').style.display = 'none';
+    document.getElementById('iframeVistaPrevia').src = '';
+}
+
+function imprimirIframe() {
+    const iframe = document.getElementById('iframeVistaPrevia');
+    if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+    }
+}
+</script>
 </body>
 </html>
