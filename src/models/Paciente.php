@@ -20,8 +20,8 @@ class Paciente
         $stmt = $this->db->query($sql);
         $ultimo = $stmt->fetchColumn();
 
-        $siguiente = $ultimo ? ((int) substr($ultimo, 4)) + 1 : 1;
-        return 'EXP-' . str_pad($siguiente, 3, '0', STR_PAD_LEFT);
+        $siguiente = $ultimo ? ((int) preg_replace('/\D/', '', substr($ultimo, -4))) + 1 : 1;
+        return 'EXP-' . date('Y') . '-' . str_pad((string) $siguiente, 4, '0', STR_PAD_LEFT);
     }
 
     public function crear(array $datos): int
@@ -31,7 +31,8 @@ class Paciente
 
             $codigo = $this->generarCodigoExpediente();
 
-            $sql = "INSERT INTO pacientes (codigo_expediente, nombres, apellidos, documento_identidad, fecha_nacimiento, genero, telefono, email, direccion, antecedentes_medicos, estado) VALUES (:codigo, :nombres, :apellidos, :documento, :fecha_nacimiento, :genero, :telefono, :email, :direccion, :antecedentes, 'activo')";
+            $sql = "INSERT INTO pacientes (codigo_expediente, nombres, apellidos, documento_identidad, fecha_nacimiento, genero, telefono, email, direccion, antecedentes_medicos, estado)
+                    VALUES (:codigo, :nombres, :apellidos, :documento, :fecha_nacimiento, :genero, :telefono, :email, :direccion, :antecedentes, 'activo')";
             $stmt = $this->db->prepare($sql);
             $stmt->execute([
                 ':codigo'           => $codigo,
@@ -50,14 +51,26 @@ class Paciente
             $this->db->commit();
             return $id;
         } catch (PDOException $e) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
     }
 
     public function actualizar(int $id, array $datos): bool
     {
-        $sql = "UPDATE pacientes SET nombres = :nombres, apellidos = :apellidos, documento_identidad = :documento, fecha_nacimiento = :fecha_nacimiento, genero = :genero, telefono = :telefono, email = :email, direccion = :direccion, antecedentes_medicos = :antecedentes WHERE id_paciente = :id";
+        $sql = "UPDATE pacientes
+                SET nombres = :nombres,
+                    apellidos = :apellidos,
+                    documento_identidad = :documento,
+                    fecha_nacimiento = :fecha_nacimiento,
+                    genero = :genero,
+                    telefono = :telefono,
+                    email = :email,
+                    direccion = :direccion,
+                    antecedentes_medicos = :antecedentes
+                WHERE id_paciente = :id";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([
             ':id'               => $id,
@@ -87,41 +100,58 @@ class Paciente
         return $fila ?: null;
     }
 
-    public function all(): array
+    public function perteneceAMedico(int $idPaciente, int $idMedico): bool
     {
-        return $this->db->query("SELECT * FROM pacientes WHERE estado = 'activo' ORDER BY id_paciente")->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->db->prepare("
+            SELECT 1 FROM citas
+            WHERE id_paciente = :p AND id_medico = :m
+            LIMIT 1
+        ");
+        $stmt->execute([':p' => $idPaciente, ':m' => $idMedico]);
+        return $stmt->fetchColumn() !== false;
     }
 
-    public function buscar(string $q): array
+    public function all(?int $idMedicoFiltro = null): array
     {
-        $sql = "SELECT id_paciente, codigo_expediente, nombres, apellidos, documento_identidad, telefono, email, fecha_nacimiento FROM pacientes WHERE estado = 'activo' AND (codigo_expediente LIKE :q1 OR CONCAT(nombres, ' ', apellidos) LIKE :q2 OR telefono LIKE :q3 OR documento_identidad LIKE :q4) ORDER BY id_paciente LIMIT 25";
+        if ($idMedicoFiltro !== null) {
+            $sql = "SELECT DISTINCT p.*
+                    FROM pacientes p
+                    INNER JOIN citas c ON c.id_paciente = p.id_paciente
+                    WHERE p.estado = 'activo'
+                      AND c.id_medico = :m
+                    ORDER BY p.id_paciente DESC";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':m' => $idMedicoFiltro]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        return $this->db->query("SELECT * FROM pacientes WHERE estado = 'activo' ORDER BY id_paciente DESC")->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function buscar(string $q, ?int $idMedicoFiltro = null): array
+    {
+        $joinMedico = $idMedicoFiltro !== null
+            ? "INNER JOIN citas c ON c.id_paciente = p.id_paciente AND c.id_medico = :m"
+            : "";
+
+        $sql = "SELECT DISTINCT p.id_paciente, p.codigo_expediente, p.nombres, p.apellidos, p.documento_identidad, p.telefono, p.email, p.fecha_nacimiento
+                FROM pacientes p
+                {$joinMedico}
+                WHERE p.estado = 'activo'
+                  AND (p.codigo_expediente LIKE :q1 OR CONCAT(p.nombres, ' ', p.apellidos) LIKE :q2 OR p.telefono LIKE :q3 OR p.documento_identidad LIKE :q4)
+                ORDER BY p.id_paciente DESC
+                LIMIT 25";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([
+        $params = [
             ':q1' => '%' . $q . '%',
             ':q2' => '%' . $q . '%',
             ':q3' => '%' . $q . '%',
             ':q4' => '%' . $q . '%',
-        ]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function historialCitas(int $idPaciente): array
-    {
-        try {
-            $sql = "SELECT c.id_cita, c.fecha_hora_inicio, c.fecha_hora_fin, c.estado, c.motivo_consulta, 
-                           s.nombre AS servicio, 
-                           CONCAT(u.nombre, ' ', u.apellido) AS medico 
-                    FROM citas c 
-                    LEFT JOIN servicios s ON s.id_servicio = c.id_servicio 
-                    LEFT JOIN medicos m   ON m.id_medico   = c.id_medico 
-                    LEFT JOIN usuarios u  ON u.id_usuario  = m.id_usuario 
-                    WHERE c.id_paciente = :id 
-                    ORDER BY c.fecha_hora_inicio DESC";
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute([':id' => $idPaciente]);
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (\PDOException $e) {
-            return [];
+        ];
+        if ($idMedicoFiltro !== null) {
+            $params[':m'] = $idMedicoFiltro;
         }
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

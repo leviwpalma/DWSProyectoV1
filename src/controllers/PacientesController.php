@@ -24,10 +24,45 @@ class PacientesController
         $this->model = new Paciente($this->db);
     }
 
+    private function obtenerIdMedicoSiEsDoctor(): ?int
+    {
+        if (($_SESSION['usuario']['rol'] ?? '') !== 'Doctor') {
+            return null;
+        }
+
+        $idUsuario = (int) ($_SESSION['usuario']['id_usuario'] ?? 0);
+        $stmt = $this->db->prepare("SELECT id_medico FROM medicos WHERE id_usuario = :u AND estado = 'activo' LIMIT 1");
+        $stmt->execute([':u' => $idUsuario]);
+        $idMedico = $stmt->fetchColumn();
+
+        return $idMedico !== false ? (int) $idMedico : 0;
+    }
+
+    private function verificarAccesoPaciente(int $idPaciente): void
+    {
+        $idMedico = $this->obtenerIdMedicoSiEsDoctor();
+        if ($idMedico !== null && !$this->model->perteneceAMedico($idPaciente, $idMedico)) {
+            header('Location: ?url=pacientes/index');
+            exit;
+        }
+    }
+
+    private function exigirAdministrativo(): void
+    {
+        $rol = $_SESSION['usuario']['rol'] ?? '';
+        if (!in_array($rol, ['Administrador', 'Recepcionista'], true)) {
+            header('Location: ?url=pacientes/index');
+            exit;
+        }
+    }
+
     public function index(): void
     {
+        $idMedicoFiltro = $this->obtenerIdMedicoSiEsDoctor();
         $q = trim($_GET['q'] ?? '');
-        $pacientes = $q !== '' ? $this->model->buscar($q) : $this->model->all();
+        $pacientes = $q !== ''
+            ? $this->model->buscar($q, $idMedicoFiltro)
+            : $this->model->all($idMedicoFiltro);
 
         if ($this->esAjax()) {
             header('Content-Type: application/json');
@@ -40,6 +75,8 @@ class PacientesController
 
     public function create(): void
     {
+        $this->exigirAdministrativo();
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $resultado = $this->validaciones($_POST);
 
@@ -62,8 +99,9 @@ class PacientesController
 
     public function edit(int $id): void
     {
-        $paciente = $this->model->findById($id);
+        $this->exigirAdministrativo();
 
+        $paciente = $this->model->findById($id);
         if (!$paciente) {
             http_response_code(404);
             exit('Paciente no existe');
@@ -91,8 +129,9 @@ class PacientesController
 
     public function eliminar(int $id): void
     {
-        $paciente = $this->model->findById($id);
+        $this->exigirAdministrativo();
 
+        $paciente = $this->model->findById($id);
         if (!$paciente) {
             http_response_code(404);
             exit('Paciente no existe');
@@ -105,13 +144,15 @@ class PacientesController
     public function show(int $id): void
     {
         $paciente = $this->model->findById($id);
-
         if (!$paciente) {
             http_response_code(404);
             exit('Paciente no existe');
         }
 
-        // 1. Historial de citas y consultas
+        // Verifica que si es Doctor, tenga al menos una cita (pasada, hoy o futura) con este paciente
+        $this->verificarAccesoPaciente($id);
+
+        // Historial clínico completo del paciente en la clínica (incluyendo interconsultas con otros doctores)
         $sql = "SELECT c.id_cita, c.fecha_hora_inicio, c.estado,
                        s.nombre AS servicio,
                        CONCAT(u.nombre, ' ', u.apellido) AS medico,
@@ -130,7 +171,6 @@ class PacientesController
         $stmt->execute([':id' => $id]);
         $citas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // 2. Documentos PDF / exámenes clínicos adjuntos
         $sqlDocs = "SELECT d.id_documento, d.nombre_archivo, d.ruta_archivo, d.tamano_bytes, d.descripcion, d.creado_en,
                            CONCAT(u.nombre, ' ', u.apellido) AS subido_por
                     FROM paciente_documentos d
@@ -160,6 +200,8 @@ class PacientesController
             exit('Paciente no existe');
         }
 
+        $this->verificarAccesoPaciente($idPaciente);
+
         if (empty($_FILES['archivo_pdf']) || $_FILES['archivo_pdf']['error'] !== UPLOAD_ERR_OK) {
             header("Location: ?url=pacientes/show/{$idPaciente}&doc_error=subida");
             exit;
@@ -168,7 +210,6 @@ class PacientesController
         $archivo = $_FILES['archivo_pdf'];
         $tamano  = (int) $archivo['size'];
 
-        // Límite de 8 MB
         if ($tamano <= 0 || $tamano > 8 * 1024 * 1024) {
             header("Location: ?url=pacientes/show/{$idPaciente}&doc_error=tamano");
             exit;
@@ -235,8 +276,9 @@ class PacientesController
         }
 
         $idPaciente = (int) $doc['id_paciente'];
-        $rutaAbs = __DIR__ . '/../public/' . ltrim($doc['ruta_archivo'], '/');
+        $this->verificarAccesoPaciente($idPaciente);
 
+        $rutaAbs = __DIR__ . '/../public/' . ltrim($doc['ruta_archivo'], '/');
         if (is_file($rutaAbs)) {
             @unlink($rutaAbs);
         }
@@ -250,6 +292,7 @@ class PacientesController
 
     public function desactivar(int $id): void
     {
+        $this->exigirAdministrativo();
         $this->model->inactivar($id);
         header('Location: ?url=pacientes/index');
         exit;
@@ -258,8 +301,9 @@ class PacientesController
     public function search(): void
     {
         header('Content-Type: application/json');
+        $idMedicoFiltro = $this->obtenerIdMedicoSiEsDoctor();
         $q = trim($_GET['q'] ?? '');
-        echo json_encode(['ok' => true, 'data' => $this->model->buscar($q)]);
+        echo json_encode(['ok' => true, 'data' => $this->model->buscar($q, $idMedicoFiltro)]);
     }
 
     private function validaciones(array $datos): array

@@ -1,3 +1,6 @@
+<?php
+$esAdministrativo = in_array($_SESSION['usuario']['rol'] ?? '', ['Administrador', 'Recepcionista'], true);
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -30,10 +33,12 @@
     <main class="main">
         <div class="header">
             <div>
-                <h1>Lista de Pacientes</h1>
-                <p>Gestión de expedientes y datos personales</p>
+                <h1><?= $esAdministrativo ? 'Lista de Pacientes' : 'Mis Pacientes Asignados' ?></h1>
+                <p><?= $esAdministrativo ? 'Gestión de expedientes y datos personales' : 'Expedientes clínicos de pacientes con citas bajo su atención' ?></p>
             </div>
-            <a href="?url=pacientes/create" class="btn btn-primary">+ Nuevo paciente</a>
+            <?php if ($esAdministrativo): ?>
+                <a href="?url=pacientes/create" class="btn btn-primary">+ Nuevo paciente</a>
+            <?php endif; ?>
         </div>
 
         <div class="card" style="margin-bottom: 24px; padding: 18px 22px;">
@@ -83,8 +88,10 @@
                                     <td>
                                         <div class="acciones">
                                             <a href="?url=pacientes/show/<?= (int) $p['id_paciente'] ?>" class="ver" title="Ver Expediente"><i class="bi bi-eye"></i></a>
-                                            <a href="?url=pacientes/edit/<?= (int) $p['id_paciente'] ?>" class="editar" title="Editar"><i class="bi bi-pencil"></i></a>
-                                            <a href="?url=pacientes/eliminar/<?= (int) $p['id_paciente'] ?>" class="eliminar" title="Eliminar"><i class="bi bi-trash"></i></a>
+                                            <?php if ($esAdministrativo): ?>
+                                                <a href="?url=pacientes/edit/<?= (int) $p['id_paciente'] ?>" class="editar" title="Editar"><i class="bi bi-pencil"></i></a>
+                                                <a href="?url=pacientes/eliminar/<?= (int) $p['id_paciente'] ?>" class="eliminar" title="Eliminar"><i class="bi bi-trash"></i></a>
+                                            <?php endif; ?>
                                         </div>
                                     </td>
                                 </tr>

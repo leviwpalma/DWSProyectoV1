@@ -1,3 +1,7 @@
+<?php
+$rolSesion = $_SESSION['usuario']['rol'] ?? '';
+$puedeAgendar = in_array($rolSesion, ['Administrador', 'Recepcionista'], true);
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -67,8 +71,13 @@
             border: 1px solid #a7f3d0;
             color: #065f46;
         }
-        .time-slot.libre:hover {
+        .time-slot.libre.agendable {
+            cursor: pointer;
+        }
+        .time-slot.libre.agendable:hover {
             background: #d1fae5;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(5, 150, 105, 0.12);
         }
         .time-slot.ocupado {
             background: #eff6ff;
@@ -216,7 +225,7 @@
         <div class="header">
             <div>
                 <h1>Disponibilidad de Consulta</h1>
-                <p>Jornada diaria y estado de bloques de atención por médico</p>
+                <p>Jornada diaria y estado de bloques de atención por médico<?= $puedeAgendar ? ' (clic en un bloque disponible para agendar)' : '' ?></p>
             </div>
         </div>
 
@@ -225,8 +234,6 @@
 
             <div class="form-filtro">
                 <label for="id_medico">Médico / Especialista:</label>
-                <?php $rolSesion = $_SESSION['usuario']['rol'] ?? ''; ?>
-
                 <?php if ($rolSesion === 'Doctor'): ?>
                     <input type="hidden" name="id_medico" value="<?= (int) $idMedicoSeleccionado ?>">
                     <input type="text" value="<?= !empty($medicos[0]) ? 'Dr(a). ' . htmlspecialchars($medicos[0]['nombre_completo']) . ' - ' . htmlspecialchars($medicos[0]['especialidad']) : '' ?>" readonly>
@@ -253,7 +260,7 @@
             <div class="leyenda">
                 <div class="leyenda-item">
                     <span class="cuadro-leyenda bg-libre"></span>
-                    Disponible
+                    Disponible<?= $puedeAgendar ? ' (Clic para agendar)' : '' ?>
                 </div>
                 <div class="leyenda-item">
                     <span class="cuadro-leyenda bg-ocupado"></span>
@@ -270,7 +277,7 @@
                             </span>
                             <span class="estado-texto">Ocupado</span>
 
-                            <?php if (in_array($_SESSION['usuario']['rol'] ?? '', ['Administrador', 'Recepcionista'], true)): ?>
+                            <?php if ($puedeAgendar): ?>
                                 <div class="acciones-cita">
                                     <button
                                         type="button"
@@ -310,11 +317,14 @@
                             </div>
                         </div>
                     <?php else: ?>
-                        <div class="time-slot libre">
+                        <div class="time-slot libre <?= $puedeAgendar ? 'agendable' : '' ?>"
+                             <?php if ($puedeAgendar): ?>
+                                 onclick="abrirModalAgendarRapido(<?= (int) $idMedicoSeleccionado ?>, '<?= htmlspecialchars($fechaSeleccionada, ENT_QUOTES) ?>', '<?= htmlspecialchars($slot['hora_inicio_str'], ENT_QUOTES) ?>')"
+                             <?php endif; ?>>
                             <span class="hora-texto">
                                 <?= htmlspecialchars($slot['hora_inicio_str']) ?> - <?= htmlspecialchars($slot['hora_fin_str']) ?>
                             </span>
-                            <span class="estado-texto">Disponible</span>
+                            <span class="estado-texto"><?= $puedeAgendar ? '+ Agendar' : 'Disponible' ?></span>
                         </div>
                     <?php endif; ?>
                 <?php endforeach; ?>
@@ -323,6 +333,71 @@
     </main>
 </div>
 
+<!-- Modal Agendar Rápido desde Bloque Libre -->
+<?php if ($puedeAgendar): ?>
+<div id="modalAgendarRapido" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 500px;">
+        <div class="modal-encabezado">
+            <h2>Agendar Cita en Bloque Libre</h2>
+            <button type="button" onclick="cerrarModalAgendarRapido()">&times;</button>
+        </div>
+
+        <form method="POST" action="?url=citas/agendar">
+            <div class="form-group">
+                <label for="rapido_paciente">Paciente *</label>
+                <select name="id_paciente" id="rapido_paciente" required>
+                    <option value="">Seleccione el paciente</option>
+                    <?php foreach ($pacientes as $paciente): ?>
+                        <option value="<?= (int) $paciente['id_paciente'] ?>">
+                            <?= htmlspecialchars($paciente['nombres'] . ' ' . $paciente['apellidos']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="rapido_medico">Médico Tratante *</label>
+                <select name="id_medico" id="rapido_medico" required>
+                    <?php foreach ($medicosDisponibles as $medico): ?>
+                        <option value="<?= (int) $medico['id_medico'] ?>">
+                            Dr(a). <?= htmlspecialchars($medico['nombre'] . ' ' . $medico['apellido']) ?> - <?= htmlspecialchars($medico['especialidad']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="rapido_servicio">Servicio / Procedimiento *</label>
+                <select name="id_servicio" id="rapido_servicio" required>
+                    <option value="">Seleccione el servicio</option>
+                    <?php foreach ($serviciosDisponibles as $servicio): ?>
+                        <option value="<?= (int) $servicio['id_servicio'] ?>">
+                            <?= htmlspecialchars($servicio['nombre']) ?> (<?= (int) $servicio['duracion_minutos'] ?> min)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="rapido_fecha_hora">Fecha y Hora de Inicio *</label>
+                <input type="datetime-local" name="fecha_hora" id="rapido_fecha_hora" required>
+            </div>
+
+            <div class="form-group">
+                <label for="rapido_motivo">Motivo u observaciones</label>
+                <textarea name="motivo_consulta" id="rapido_motivo" rows="2" placeholder="Opcional..."></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModalAgendarRapido()">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Cita</button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Modal Editar Cita -->
 <div id="modalEditarCita" class="modal-backdrop">
     <div class="modal-card" style="max-width: 500px;">
         <div class="modal-encabezado">
@@ -405,6 +480,19 @@
 </div>
 
 <script>
+function abrirModalAgendarRapido(idMedico, fecha, hora) {
+    const modal = document.getElementById('modalAgendarRapido');
+    if (!modal) return;
+    document.getElementById('rapido_medico').value = idMedico;
+    document.getElementById('rapido_fecha_hora').value = fecha + 'T' + hora;
+    modal.style.display = 'flex';
+}
+
+function cerrarModalAgendarRapido() {
+    const modal = document.getElementById('modalAgendarRapido');
+    if (modal) modal.style.display = 'none';
+}
+
 function abrirModalEdicion(boton) {
     const datos = boton.dataset;
     document.getElementById('editar_id_cita').value = datos.id;
