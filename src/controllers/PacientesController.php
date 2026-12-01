@@ -111,7 +111,7 @@ class PacientesController
             exit('Paciente no existe');
         }
 
-        // Consultar historial enriquecido con diagnósticos médicos y citas
+        // 1. Historial de citas y consultas
         $sql = "SELECT c.id_cita, c.fecha_hora_inicio, c.estado,
                        s.nombre AS servicio,
                        CONCAT(u.nombre, ' ', u.apellido) AS medico,
@@ -130,7 +130,122 @@ class PacientesController
         $stmt->execute([':id' => $id]);
         $citas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+        // 2. Documentos PDF / exámenes clínicos adjuntos
+        $sqlDocs = "SELECT d.id_documento, d.nombre_archivo, d.ruta_archivo, d.tamano_bytes, d.descripcion, d.creado_en,
+                           CONCAT(u.nombre, ' ', u.apellido) AS subido_por
+                    FROM paciente_documentos d
+                    INNER JOIN usuarios u ON u.id_usuario = d.id_usuario_subio
+                    WHERE d.id_paciente = :id
+                    ORDER BY d.creado_en DESC";
+        $stmtDocs = $this->db->prepare($sqlDocs);
+        $stmtDocs->execute([':id' => $id]);
+        $documentos = $stmtDocs->fetchAll(PDO::FETCH_ASSOC);
+
+        $docError = $_GET['doc_error'] ?? null;
+        $docExito = $_GET['doc_exito'] ?? null;
+
         require __DIR__ . '/../views/pacientes/show.php';
+    }
+
+    public function subirDocumento(int $idPaciente): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: ?url=pacientes/show/{$idPaciente}");
+            exit;
+        }
+
+        $paciente = $this->model->findById($idPaciente);
+        if (!$paciente) {
+            http_response_code(404);
+            exit('Paciente no existe');
+        }
+
+        if (empty($_FILES['archivo_pdf']) || $_FILES['archivo_pdf']['error'] !== UPLOAD_ERR_OK) {
+            header("Location: ?url=pacientes/show/{$idPaciente}&doc_error=subida");
+            exit;
+        }
+
+        $archivo = $_FILES['archivo_pdf'];
+        $tamano  = (int) $archivo['size'];
+
+        // Límite de 8 MB
+        if ($tamano <= 0 || $tamano > 8 * 1024 * 1024) {
+            header("Location: ?url=pacientes/show/{$idPaciente}&doc_error=tamano");
+            exit;
+        }
+
+        $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+        $permitidas = ['pdf', 'jpg', 'jpeg', 'png'];
+        if (!in_array($ext, $permitidas, true)) {
+            header("Location: ?url=pacientes/show/{$idPaciente}&doc_error=formato");
+            exit;
+        }
+
+        $directorioRel = 'uploads/documentos';
+        $directorioAbs = __DIR__ . '/../public/' . $directorioRel;
+
+        if (!is_dir($directorioAbs)) {
+            mkdir($directorioAbs, 0775, true);
+        }
+
+        $nombreOriginal = basename($archivo['name']);
+        $nombreSeguro   = 'pac_' . $idPaciente . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $rutaRelativa   = $directorioRel . '/' . $nombreSeguro;
+        $rutaDestino    = $directorioAbs . '/' . $nombreSeguro;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            header("Location: ?url=pacientes/show/{$idPaciente}&doc_error=permisos");
+            exit;
+        }
+
+        $descripcion = trim($_POST['descripcion'] ?? '');
+        $idUsuario   = (int) $_SESSION['usuario']['id_usuario'];
+
+        $stmt = $this->db->prepare("
+            INSERT INTO paciente_documentos (id_paciente, id_usuario_subio, nombre_archivo, ruta_archivo, tamano_bytes, descripcion)
+            VALUES (:p, :u, :nom, :ruta, :tam, :desc)
+        ");
+        $stmt->execute([
+            ':p'    => $idPaciente,
+            ':u'    => $idUsuario,
+            ':nom'  => $nombreOriginal,
+            ':ruta' => $rutaRelativa,
+            ':tam'  => $tamano,
+            ':desc' => $descripcion !== '' ? $descripcion : null
+        ]);
+
+        header("Location: ?url=pacientes/show/{$idPaciente}&doc_exito=subido");
+        exit;
+    }
+
+    public function eliminarDocumento(int $idDocumento): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ?url=pacientes/index');
+            exit;
+        }
+
+        $stmt = $this->db->prepare("SELECT * FROM paciente_documentos WHERE id_documento = :id LIMIT 1");
+        $stmt->execute([':id' => $idDocumento]);
+        $doc = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$doc) {
+            header('Location: ?url=pacientes/index');
+            exit;
+        }
+
+        $idPaciente = (int) $doc['id_paciente'];
+        $rutaAbs = __DIR__ . '/../public/' . ltrim($doc['ruta_archivo'], '/');
+
+        if (is_file($rutaAbs)) {
+            @unlink($rutaAbs);
+        }
+
+        $del = $this->db->prepare("DELETE FROM paciente_documentos WHERE id_documento = :id");
+        $del->execute([':id' => $idDocumento]);
+
+        header("Location: ?url=pacientes/show/{$idPaciente}&doc_exito=eliminado");
+        exit;
     }
 
     public function desactivar(int $id): void
@@ -172,8 +287,8 @@ class PacientesController
         $documento = strtoupper(trim($datos['documento_identidad'] ?? ''));
         if ($documento === '') {
             $errores[] = 'El documento de identidad o pasaporte es obligatorio.';
-        } elseif (!preg_match('/^(\d{9}|[A-Z]{1,3}\d{6,9})$/', $documento)) {
-            $errores[] = 'El documento no tiene un formato válido (DUI: 9 dígitos; Pasaporte: A1234567).';
+        } elseif (!preg_match('/^(\d{8}-?\d|[A-Z]{1,3}\d{6,9})$/', $documento)) {
+            $errores[] = 'El documento no tiene un formato válido (DUI: 00000000-0 o 9 dígitos; Pasaporte: A1234567).';
         }
 
         $fecha = $datos['fecha_nacimiento'] ?? '';
@@ -225,7 +340,7 @@ class PacientesController
                 'nombres'              => $nombres,
                 'apellidos'            => $apellidos,
                 'documento_identidad'  => $documento,
-                'fecha_nacimiento'      => $fecha,
+                'fecha_nacimiento'     => $fecha,
                 'genero'               => $genero,
                 'telefono'             => $telefono,
                 'email'                => $email,
@@ -238,6 +353,6 @@ class PacientesController
 
     private function esAjax(): bool
     {
-        return !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === "xmlhttprequest";
+        return !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
     }
 }

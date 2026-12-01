@@ -25,6 +25,7 @@ $action = $editando
                 <h1><?= $eliminando ? 'Eliminar paciente' : ($editando ? 'Editar paciente' : 'Nuevo paciente') ?></h1>
                 <p>Complete o verifique la ficha de datos generales del paciente</p>
             </div>
+            <a href="?url=pacientes/index" class="btn btn-secondary">Volver a Pacientes</a>
         </div>
 
         <div class="card card-form">
@@ -64,8 +65,9 @@ $action = $editando
                     <div class="form-group">
                         <label for="documento_identidad">Documento de identidad (DUI / Pasaporte) *</label>
                         <input type="text" id="documento_identidad" name="documento_identidad" required maxlength="12"
-                               pattern="(\d{9}|[A-Z]{1,3}\d{6,9})"
-                               placeholder="Ej. 054819204 o A1234567"
+                               pattern="(\d{8}-?\d|[A-Z]{1,3}\d{6,9})"
+                               title="DUI: 00000000-0 (con o sin guion) o Pasaporte: A1234567"
+                               placeholder="Ej. 05481920-4 o A1234567"
                                value="<?= htmlspecialchars($paciente['documento_identidad'] ?? '') ?>"
                                <?= $eliminando ? 'readonly' : '' ?>>
                     </div>
