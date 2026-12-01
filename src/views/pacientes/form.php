@@ -1,408 +1,161 @@
 <?php
-
-/**
- * @var array|null $paciente
- */
-
-$editando = isset($paciente)
-    && $paciente !== null
-    && !isset($eliminando);
-
-$eliminando = isset($eliminando)
-    && $eliminando === true;
-
-$title = (
-    $eliminando
-        ? 'Eliminar'
-        : ($editando ? 'Editar' : 'Nuevo')
-) . ' paciente | UnionDental';
-
+$editando = isset($paciente) && $paciente !== null && !isset($eliminando);
+$eliminando = isset($eliminando) && $eliminando === true;
+$title = ($eliminando ? 'Eliminar' : ($editando ? 'Editar' : 'Nuevo')) . ' paciente - UnionDental';
 $action = $editando
-    ? '/?url=pacientes/edit/' . (int) $paciente['id_paciente']
-    : '/?url=pacientes/create';
-
-require __DIR__ . '/../layout.php';
+    ? '?url=pacientes/edit/' . (int) $paciente['id_paciente']
+    : '?url=pacientes/create';
 ?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= htmlspecialchars($title) ?></title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
 
-<div class="page-wrapper">
+    <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
 
-    <h2 class="mb-4" style="font-weight: 600;">
-        <?= $eliminando
-            ? 'Eliminar paciente'
-            : ($editando ? 'Editar paciente' : 'Nuevo paciente') ?>
-    </h2>
-
-    <div class="card-soft p-4 p-md-5">
-
-        <?php if (!empty($errores)): ?>
-
-            <div class="alert alert-danger" style="border-radius: 8px;">
-
-                <strong>Corrige los siguientes errores:</strong>
-
-                <ul class="mb-0 mt-2">
-
-                    <?php foreach ($errores as $e): ?>
-
-                        <li>
-                            <?= htmlspecialchars($e) ?>
-                        </li>
-
-                    <?php endforeach; ?>
-
-                </ul>
-
+    <main class="main">
+        <div class="header">
+            <div>
+                <h1><?= $eliminando ? 'Eliminar paciente' : ($editando ? 'Editar paciente' : 'Nuevo paciente') ?></h1>
+                <p>Complete o verifique la ficha de datos generales del paciente</p>
             </div>
-
-        <?php endif; ?>
-
-        <div class="text-center mb-5">
-
-            <div
-                class="d-inline-flex align-items-center justify-content-center"
-                style="
-                    width: 80px;
-                    height: 80px;
-                    background: #f1f5f9;
-                    border-radius: 18px;
-                "
-            >
-                <i
-                    class="bi bi-person"
-                    style="
-                        font-size: 2.2rem;
-                        color: #334155;
-                    "
-                ></i>
-            </div>
-
         </div>
 
-        <form
-            method="POST"
-            action="<?= htmlspecialchars($action) ?>"
-            class="row g-4"
-        >
+        <div class="card card-form">
+            <?php if (!empty($errores)): ?>
+                <div class="alert alert-error">
+                    <strong>Corrige los siguientes errores:</strong>
+                    <ul style="margin: 8px 0 0; padding-left: 20px;">
+                        <?php foreach ($errores as $e): ?>
+                            <li><?= htmlspecialchars($e) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
 
-            <div class="col-md-6">
+            <form method="POST" action="<?= htmlspecialchars($action) ?>">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="nombres">Nombres *</label>
+                        <input type="text" id="nombres" name="nombres" required maxlength="100"
+                               pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+"
+                               placeholder="Ingrese los nombres del paciente"
+                               value="<?= htmlspecialchars($paciente['nombres'] ?? '') ?>"
+                               <?= $eliminando ? 'readonly' : '' ?>>
+                    </div>
 
-                <label class="label-soft">
-                    Nombres
-                </label>
+                    <div class="form-group">
+                        <label for="apellidos">Apellidos *</label>
+                        <input type="text" id="apellidos" name="apellidos" required maxlength="100"
+                               pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+"
+                               placeholder="Ingrese los apellidos del paciente"
+                               value="<?= htmlspecialchars($paciente['apellidos'] ?? '') ?>"
+                               <?= $eliminando ? 'readonly' : '' ?>>
+                    </div>
+                </div>
 
-                <input
-                    type="text"
-                    name="nombres"
-                    class="form-control input-soft"
-                    required
-                    maxlength="100"
-                    pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+"
-                    placeholder="Ingrese los nombres del paciente"
-                    value="<?= htmlspecialchars($paciente['nombres'] ?? '') ?>"
-                >
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="documento_identidad">Documento de identidad (DUI / Pasaporte) *</label>
+                        <input type="text" id="documento_identidad" name="documento_identidad" required maxlength="12"
+                               pattern="(\d{9}|[A-Z]{1,3}\d{6,9})"
+                               placeholder="Ej. 054819204 o A1234567"
+                               value="<?= htmlspecialchars($paciente['documento_identidad'] ?? '') ?>"
+                               <?= $eliminando ? 'readonly' : '' ?>>
+                    </div>
 
-            </div>
+                    <div class="form-group">
+                        <label for="fecha_nacimiento">Fecha de nacimiento *</label>
+                        <input type="date" id="fecha_nacimiento" name="fecha_nacimiento" required max="<?= date('Y-m-d') ?>"
+                               value="<?= htmlspecialchars($paciente['fecha_nacimiento'] ?? '') ?>"
+                               <?= $eliminando ? 'readonly' : '' ?>>
+                    </div>
+                </div>
 
-            <div class="col-md-6">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="genero">Género *</label>
+                        <select id="genero" name="genero" required <?= $eliminando ? 'disabled' : '' ?>>
+                            <option value="">Seleccionar</option>
+                            <option value="M" <?= ($paciente['genero'] ?? '') === 'M' ? 'selected' : '' ?>>Masculino</option>
+                            <option value="F" <?= ($paciente['genero'] ?? '') === 'F' ? 'selected' : '' ?>>Femenino</option>
+                            <option value="Otro" <?= ($paciente['genero'] ?? '') === 'Otro' ? 'selected' : '' ?>>Otro</option>
+                        </select>
+                    </div>
 
-                <label class="label-soft">
-                    Apellidos
-                </label>
+                    <div class="form-group">
+                        <label for="telefono">Teléfono (0000-0000) *</label>
+                        <input type="text" id="telefono" name="telefono" required maxlength="9"
+                               pattern="\d{4}-\d{4}"
+                               placeholder="0000-0000"
+                               value="<?= htmlspecialchars($paciente['telefono'] ?? '') ?>"
+                               <?= $eliminando ? 'readonly' : '' ?>>
+                    </div>
+                </div>
 
-                <input
-                    type="text"
-                    name="apellidos"
-                    class="form-control input-soft"
-                    required
-                    maxlength="100"
-                    pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+"
-                    placeholder="Ingrese los apellidos del paciente"
-                    value="<?= htmlspecialchars($paciente['apellidos'] ?? '') ?>"
-                >
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="email">Correo electrónico *</label>
+                        <input type="email" id="email" name="email" required maxlength="150"
+                               placeholder="paciente@correo.com"
+                               value="<?= htmlspecialchars($paciente['email'] ?? '') ?>"
+                               <?= $eliminando ? 'readonly' : '' ?>>
+                    </div>
 
-            </div>
+                    <div class="form-group">
+                        <label for="direccion">Dirección</label>
+                        <input type="text" id="direccion" name="direccion" maxlength="255"
+                               placeholder="Ingrese la dirección del paciente"
+                               value="<?= htmlspecialchars($paciente['direccion'] ?? '') ?>"
+                               <?= $eliminando ? 'readonly' : '' ?>>
+                    </div>
+                </div>
 
-            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="antecedentes_medicos">Antecedentes médicos / Alergias</label>
+                    <textarea id="antecedentes_medicos" name="antecedentes_medicos" rows="3" maxlength="1000"
+                              placeholder="Ingrese alergias, medicamentos o antecedentes relevantes"
+                              <?= $eliminando ? 'readonly' : '' ?>><?= htmlspecialchars($paciente['antecedentes_medicos'] ?? '') ?></textarea>
+                </div>
 
-                <label class="label-soft">
-                    Documento de identidad
-                </label>
-
-                <input
-                    type="text"
-                    name="documento_identidad"
-                    class="form-control input-soft"
-                    required
-                    maxlength="12"
-                    pattern="(\d{9}|[A-Z]{1,3}\d{6,9})"
-                    placeholder="Ingrese el documento de identidad"
-                    value="<?= htmlspecialchars($paciente['documento_identidad'] ?? '') ?>"
-                >
-
-            </div>
-
-            <div class="col-md-6">
-
-                <label class="label-soft">
-                    Fecha de nacimiento
-                </label>
-
-                <input
-                    type="date"
-                    name="fecha_nacimiento"
-                    class="form-control input-soft"
-                    required
-                    max="<?= date('Y-m-d') ?>"
-                    value="<?= htmlspecialchars($paciente['fecha_nacimiento'] ?? '') ?>"
-                >
-
-            </div>
-
-            <div class="col-md-6">
-
-                <label class="label-soft">
-                    Género
-                </label>
-
-                <select
-                    name="genero"
-                    class="form-select input-soft"
-                    required
-                >
-
-                    <option value="">
-                        Seleccionar
-                    </option>
-
-                    <option
-                        value="M"
-                        <?= ($paciente['genero'] ?? '') === 'M'
-                            ? 'selected'
-                            : '' ?>
-                    >
-                        Masculino
-                    </option>
-
-                    <option
-                        value="F"
-                        <?= ($paciente['genero'] ?? '') === 'F'
-                            ? 'selected'
-                            : '' ?>
-                    >
-                        Femenino
-                    </option>
-
-                    <option
-                        value="Otro"
-                        <?= ($paciente['genero'] ?? '') === 'Otro'
-                            ? 'selected'
-                            : '' ?>
-                    >
-                        Otro
-                    </option>
-
-                </select>
-
-            </div>
-
-            <div class="col-md-6">
-
-                <label class="label-soft">
-                    Teléfono
-                </label>
-
-                <input
-                    type="text"
-                    name="telefono"
-                    class="form-control input-soft"
-                    required
-                    maxlength="9"
-                    pattern="\d{4}-\d{4}"
-                    placeholder="Ingrese el teléfono del paciente"
-                    value="<?= htmlspecialchars($paciente['telefono'] ?? '') ?>"
-                >
-
-            </div>
-
-            <div class="col-md-6">
-
-                <label class="label-soft">
-                    Correo
-                </label>
-
-                <input
-                    type="email"
-                    name="email"
-                    class="form-control input-soft"
-                    required
-                    maxlength="150"
-                    placeholder="Ingrese el correo del paciente"
-                    value="<?= htmlspecialchars($paciente['email'] ?? '') ?>"
-                >
-
-            </div>
-
-            <div class="col-md-6">
-
-                <label class="label-soft">
-                    Dirección
-                </label>
-
-                <input
-                    type="text"
-                    name="direccion"
-                    class="form-control input-soft"
-                    maxlength="255"
-                    placeholder="Ingrese la dirección del paciente"
-                    value="<?= htmlspecialchars($paciente['direccion'] ?? '') ?>"
-                >
-
-            </div>
-
-            <div class="col-12">
-
-                <label class="label-soft">
-                    Antecedentes médicos
-                </label>
-
-                <textarea
-                    name="antecedentes_medicos"
-                    class="form-control input-soft"
-                    rows="3"
-                    maxlength="1000"
-                    placeholder="Ingrese los antecedentes médicos del paciente"
-                ><?= htmlspecialchars($paciente['antecedentes_medicos'] ?? '') ?></textarea>
-
-            </div>
-
-            <div class="col-12 text-center pt-4">
-
-                <?php if ($eliminando): ?>
-
-                    <button
-                        type="button"
-                        class="btn btn-danger px-5"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modalConfirmarEliminar"
-                    >
-                        Eliminar paciente
-                    </button>
-
-                    <a
-                        href="/?url=pacientes/index"
-                        class="btn btn-link text-muted ms-2"
-                    >
-                        Cancelar
-                    </a>
-
-                <?php else: ?>
-
-                    <button
-                        type="submit"
-                        class="btn btn-primary px-5"
-                    >
-                        <?= $editando
-                            ? 'Guardar cambios'
-                            : 'Agregar paciente' ?>
-                    </button>
-
-                    <a
-                        href="/?url=pacientes/index"
-                        class="btn btn-link text-muted ms-2"
-                    >
-                        Cancelar
-                    </a>
-
-                <?php endif; ?>
-
-            </div>
-
-        </form>
-
-    </div>
-
+                <div class="form-actions">
+                    <a href="?url=pacientes/index" class="btn btn-secondary">Cancelar</a>
+                    <?php if ($eliminando): ?>
+                        <button type="button" class="btn btn-danger" onclick="document.getElementById('modalConfirmarEliminar').style.display = 'flex'">
+                            Eliminar paciente
+                        </button>
+                    <?php else: ?>
+                        <button type="submit" class="btn btn-primary">
+                            <?= $editando ? 'Guardar cambios' : 'Agregar paciente' ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </form>
+        </div>
+    </main>
 </div>
 
 <?php if ($eliminando): ?>
-
-    <div
-        class="modal fade"
-        id="modalConfirmarEliminar"
-        tabindex="-1"
-    >
-
-        <div class="modal-dialog modal-dialog-centered">
-
-            <div
-                class="modal-content border-0"
-                style="border-radius: 12px;"
-            >
-
-                <div class="modal-header border-0 pb-0">
-
-                    <h5 class="modal-title">
-                        Eliminar paciente
-                    </h5>
-
-                    <button
-                        type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal"
-                    ></button>
-
-                </div>
-
-                <div class="modal-body py-4">
-
-                    <p class="mb-0">
-                        ¿Estás seguro de eliminar a este paciente?
-                    </p>
-
-                </div>
-
-                <div class="modal-footer border-0 pt-0">
-
-                    <button
-                        type="button"
-                        class="btn btn-link text-muted"
-                        data-bs-dismiss="modal"
-                    >
-                        Regresar
-                    </button>
-
-                    <form
-                        method="POST"
-                        action="/?url=pacientes/desactivar/<?= (int) $paciente['id_paciente'] ?>"
-                        class="d-inline"
-                    >
-                        <button
-                            type="submit"
-                            class="btn btn-danger px-4"
-                        >
-                            Eliminar
-                        </button>
-                    </form>
-
-                </div>
-
+    <div class="modal-backdrop" id="modalConfirmarEliminar" style="display: flex;">
+        <div class="modal-card" style="max-width: 420px; text-align: center;">
+            <h3>Eliminar paciente</h3>
+            <p style="color: #64748b; font-size: 14px; margin-bottom: 22px;">
+                ¿Estás seguro de que deseas inactivar el expediente de <strong><?= htmlspecialchars(($paciente['nombres'] ?? '') . ' ' . ($paciente['apellidos'] ?? '')) ?></strong>?
+            </p>
+            <div class="form-actions" style="justify-content: center;">
+                <a href="?url=pacientes/index" class="btn btn-secondary">Regresar</a>
+                <form method="POST" action="?url=pacientes/desactivar/<?= (int) $paciente['id_paciente'] ?>" style="margin: 0;">
+                    <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+                </form>
             </div>
-
         </div>
-
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById(
-                'modalConfirmarEliminar'
-            );
-
-            if (modal) {
-                new bootstrap.Modal(modal).show();
-            }
-        });
-    </script>
-
 <?php endif; ?>
-
-<?php require __DIR__ . '/../layout-footer.php'; ?>
+</body>
+</html>
