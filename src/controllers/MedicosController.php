@@ -257,7 +257,8 @@ class MedicosController
          * ========================================
          * ADMINISTRADOR
          * ========================================
-         */ elseif ($rol === 'Administrador') {
+         */ elseif ($rol === 'Administrador' || $rol === 'Recepcionista' ) 
+         {
 
             $medicos =
                 $this->medicoModel->obtenerActivos();
@@ -515,7 +516,7 @@ class MedicosController
          * ========================================
          * ADMINISTRADOR
          * ========================================
-         */ elseif ($rol === 'Administrador') {
+         */ elseif ($rol === 'Administrador' || $rol === 'Recepcionista') {
 
             $idMedico = isset(
                 $_GET['id_medico']

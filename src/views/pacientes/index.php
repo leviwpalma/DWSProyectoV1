@@ -120,6 +120,6 @@
         </div>
     </main>
 </div>
-<script src="js/pacientes.js?v=3"></script>
+<script src="js/pacientes.js?v=4"></script>
 </body>
 </html>
