@@ -763,34 +763,38 @@
                                     Ocupado
                                 </span>
 
-                                <div class="acciones-cita">
+                                <?php if (in_array($_SESSION['usuario']['rol'] ?? '', ['Administrador', 'Recepcionista'], true)): ?>
 
-                                    <button
-                                        type="button"
-                                        class="btn-editar"
-                                        onclick="abrirModalEdicion(this)"
-                                        data-id="<?= (int) $slot['cita']['id_cita'] ?>"
-                                        data-paciente="<?= (int) $slot['cita']['id_paciente'] ?>"
-                                        data-medico="<?= (int) $slot['cita']['id_medico'] ?>"
-                                        data-servicio="<?= (int) $slot['cita']['id_servicio'] ?>"
-                                        data-fecha="<?= htmlspecialchars(date('Y-m-d', strtotime($slot['cita']['fecha_hora_inicio']))) ?>"
-                                        data-hora="<?= htmlspecialchars(date('H:i', strtotime($slot['cita']['fecha_hora_inicio']))) ?>"
-                                        data-motivo="<?= htmlspecialchars($slot['cita']['motivo_consulta'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
-                                        Editar
-                                    </button>
+                                    <div class="acciones-cita">
 
-                                    <form method="POST" action="?url=citas/cancelar"
-                                        class="form-cancelar-cita">
-
-                                        <input type="hidden" name="id_cita"
-                                            value="<?= (int) $slot['cita']['id_cita'] ?>">
-
-                                        <button type="submit" class="btn-cancelar">
-                                            Cancelar cita
+                                        <button
+                                            type="button"
+                                            class="btn-editar"
+                                            onclick="abrirModalEdicion(this)"
+                                            data-id="<?= (int) $slot['cita']['id_cita'] ?>"
+                                            data-paciente="<?= (int) $slot['cita']['id_paciente'] ?>"
+                                            data-medico="<?= (int) $slot['cita']['id_medico'] ?>"
+                                            data-servicio="<?= (int) $slot['cita']['id_servicio'] ?>"
+                                            data-fecha="<?= htmlspecialchars(date('Y-m-d', strtotime($slot['cita']['fecha_hora_inicio']))) ?>"
+                                            data-hora="<?= htmlspecialchars(date('H:i', strtotime($slot['cita']['fecha_hora_inicio']))) ?>"
+                                            data-motivo="<?= htmlspecialchars($slot['cita']['motivo_consulta'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                            Editar
                                         </button>
-                                    </form>
 
-                                </div>
+                                        <form method="POST" action="?url=citas/cancelar"
+                                            class="form-cancelar-cita">
+
+                                            <input type="hidden" name="id_cita"
+                                                value="<?= (int) $slot['cita']['id_cita'] ?>">
+
+                                            <button type="submit" class="btn-cancelar">
+                                                Cancelar cita
+                                            </button>
+                                        </form>
+
+                                    </div>
+
+                                <?php endif; ?>
 
                                 <!-- Tooltip -->
                                 <div class="tooltip-teams">

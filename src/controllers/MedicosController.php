@@ -255,10 +255,9 @@ class MedicosController
 
         /*
          * ========================================
-         * ADMINISTRADOR
+         * ADMINISTRADOR Y RECEPCIONISTA
          * ========================================
-         */ elseif ($rol === 'Administrador' || $rol === 'Recepcionista' ) 
-         {
+         */ elseif (in_array($rol, ['Administrador', 'Recepcionista'], true)) {
 
             $medicos =
                 $this->medicoModel->obtenerActivos();
